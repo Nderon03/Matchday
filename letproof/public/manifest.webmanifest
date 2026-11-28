@@ -1,0 +1,10 @@
+{
+  "name": "Letproof",
+  "short_name": "Letproof",
+  "description": "Tamper-evident tenancy records and evidence bundles",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#f7f4ee",
+  "theme_color": "#0f3d3e",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

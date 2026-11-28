@@ -21,6 +21,7 @@
     "node_modules",
     "supabase/functions",
     "netlify/edge-functions",
-    "tests/payments-e2e"
+    "tests/payments-e2e",
+    "letproof"
   ]
 }

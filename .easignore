@@ -27,3 +27,6 @@ npm-debug.*
 e2e-screenshots/
 
 # Firebase config for push notifications: kept on your PC / in EAS, never in the repo
+
+# Letproof is a separate web app in this repository; never part of the Matchday mobile build
+letproof/
