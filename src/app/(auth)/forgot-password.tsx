@@ -10,6 +10,7 @@ import { authRedirectUrl } from '@/lib/links';
 import { emailSchema } from '@/domain/validation';
 import { friendlyAuthError } from '@/features/auth';
 import { space } from '@/theme/tokens';
+import { AuthForm, loginFields } from '@/features/AuthForm';
 
 export default function ForgotPassword() {
   const { colors } = useTheme();
@@ -18,6 +19,7 @@ export default function ForgotPassword() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const submit = async () => {
+    if (busy) return;
     const parsed = emailSchema.safeParse(email);
     if (!parsed.success) return setError(parsed.error.issues[0].message);
     setBusy(true);
@@ -36,10 +38,15 @@ export default function ForgotPassword() {
           <Text variant="small" tone="muted" align="center">Check your junk folder if it doesn’t arrive in a minute.</Text>
         </View>
       ) : (
-        <>
-          <Input label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" icon="mail-outline" error={error} onSubmitEditing={submit} />
-          <Button title="Send reset link" size="lg" iconRight="arrow-forward" loading={busy} onPress={submit} />
-        </>
+        <AuthForm onSubmit={submit}>
+          {(form) => (
+            <>
+              <Input label="Email" value={email} onChangeText={setEmail} {...loginFields.username} placeholder="you@example.com" icon="mail-outline" error={error}
+                onSubmitEditing={form.onLastField} returnKeyType="send" />
+              <Button title="Send reset link" size="lg" iconRight="arrow-forward" loading={busy} onPress={form.submit} />
+            </>
+          )}
+        </AuthForm>
       )}
     </AuthShell>
   );

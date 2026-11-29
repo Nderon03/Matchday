@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Animated, Platform, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Platform, View, type TextInputInstance } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@/components/ui/Ionicons';
 import { Button, Input, Text } from '@/components/ui';
@@ -13,6 +13,7 @@ import { useUsernameCheck } from '@/hooks/useUsernameCheck';
 import { haptics } from '@/lib/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
+import { AuthForm, loginFields } from '@/features/AuthForm';
 
 const native = Platform.OS !== 'web';
 
@@ -26,6 +27,8 @@ export default function SignUp() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const check = useUsernameCheck(form.username);
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const usernameRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   const next = () => {
     const parsed = signUpSchema.pick({ displayName: true, username: true }).safeParse(form);
@@ -37,6 +40,7 @@ export default function SignUp() {
   };
 
   const submit = async () => {
+    if (busy) return;
     const parsed = signUpSchema.safeParse(form);
     if (!parsed.success) {
       const e = fieldErrors(parsed.error);
@@ -74,6 +78,8 @@ export default function SignUp() {
       </View>
       {step === 1 ? (
         <Rise key="s1">
+          <AuthForm onSubmit={next}>
+          {(f) => (
           <View style={{ gap: space.md }}>
             {env.oauthProviders.includes('google') && (
               <>
@@ -81,30 +87,38 @@ export default function SignUp() {
                 <OrDivider label="or with email" />
               </>
             )}
-            <Input label="Your name" value={form.displayName} onChangeText={set('displayName')} placeholder="e.g. Sam Carter" autoComplete="name" icon="person-outline" error={errors.displayName} />
+            <Input label="Your name" value={form.displayName} onChangeText={set('displayName')} placeholder="e.g. Sam Carter" {...loginFields.name} icon="person-outline" error={errors.displayName}
+              returnKeyType="next" submitBehavior="submit" onSubmitEditing={f.onLastField && (() => usernameRef.current?.focus())} />
             <Input
+              ref={usernameRef}
               label="Username"
               value={form.username}
               onChangeText={(v) => set('username')(v.replace(/\s/g, ''))}
-              autoCapitalize="none"
-              autoCorrect={false}
+              {...loginFields.handle}
               placeholder="e.g. samcarter"
               icon="at"
-              onSubmitEditing={next}
+              returnKeyType="next"
+              onSubmitEditing={f.onLastField}
               error={errors.username ?? (check.state === 'taken' || check.state === 'invalid' ? check.message : null)}
               hint={check.state === 'available' ? `✓ ${check.message ?? 'Available'}` : check.state === 'checking' ? check.message ?? undefined : 'How friends find you. Letters, numbers and underscores.'}
             />
-            <Button title="Continue" size="lg" iconRight="arrow-forward" onPress={next} disabled={check.state === 'checking'} />
+            <Button title="Continue" size="lg" iconRight="arrow-forward" onPress={f.submit} disabled={check.state === 'checking'} />
           </View>
+          )}
+          </AuthForm>
         </Rise>
       ) : (
         <Rise key="s2">
+          <AuthForm onSubmit={submit}>
+          {(f) => (
           <View style={{ gap: space.md }}>
-            <Input label="Email" value={form.email} onChangeText={set('email')} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" icon="mail-outline" error={errors.email} />
-            <Input label="Password" value={form.password} onChangeText={set('password')} secure placeholder="Create a password" autoComplete="new-password" textContentType="newPassword" icon="lock-closed-outline" error={errors.password} hint={form.password ? undefined : 'At least 8 characters with a letter and a number'} onSubmitEditing={submit} />
+            <Input label="Email" value={form.email} onChangeText={set('email')} {...loginFields.username} placeholder="you@example.com" icon="mail-outline" error={errors.email}
+              returnKeyType="next" submitBehavior="submit" onSubmitEditing={f.onLastField && (() => passwordRef.current?.focus())} />
+            <Input ref={passwordRef} label="Password" value={form.password} onChangeText={set('password')} secure placeholder="Create a password" {...loginFields.newPassword} icon="lock-closed-outline" error={errors.password}
+              hint={form.password ? undefined : 'At least 8 characters with a letter and a number'} returnKeyType="go" onSubmitEditing={f.onLastField} />
             <PasswordStrength value={form.password} />
             {!!errors._ && <Text tone="danger" variant="small" accessibilityRole="alert">{errors._}</Text>}
-            <Button title="Create my account" size="lg" iconRight="arrow-forward" loading={busy} onPress={submit} />
+            <Button title="Create my account" size="lg" iconRight="arrow-forward" loading={busy} onPress={f.submit} />
             <Button title="Back" variant="ghost" icon="arrow-back" onPress={() => { setErrors({}); setStep(1); }} />
             <Text variant="caption" tone="faint" align="center">
               By creating an account you agree to the{' '}
@@ -113,6 +127,8 @@ export default function SignUp() {
               <Text variant="caption" tone="primary" onPress={() => router.push('/legal/privacy')}>Privacy Policy</Text>.
             </Text>
           </View>
+          )}
+          </AuthForm>
         </Rise>
       )}
     </AuthShell>

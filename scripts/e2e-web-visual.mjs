@@ -999,6 +999,82 @@ for (const [vpName, vp] of Object.entries({ phone: { width: 375, height: 812 }, 
 // Fit pass: every screen at small phone → desktop widths, dark and light. Flags anything that
 // pokes out sideways (a horizontal page scroll, or a visible element past the screen edge that
 // isn't inside something meant to scroll sideways or clip).
+// Signing in: real forms that password managers recognise, the right autofill hints on every
+// field, and one sign-in per submit (Enter or the button)
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (!['error', 'warning'].includes(m.type())) return;
+    const t = m.text();
+    if (/example\.supabase\.co|ERR_|Failed to load resource/.test(t)) return;
+    consoleProblems.add(`autofill: ${t.replace(/\s+/g, ' ').slice(0, 200)}`);
+  });
+  let signIns = 0;
+  let resets = 0;
+  await page.route(/example\.supabase\.co/, async (route) => {
+    const u = new URL(route.request().url());
+    if (u.pathname.endsWith('/auth/v1/token')) {
+      signIns++;
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'invalid_grant', error_description: 'Invalid login credentials' }) });
+    }
+    if (u.pathname.endsWith('/auth/v1/recover')) {
+      resets++;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+  });
+  const fields = () => page.$$eval('input:not([aria-hidden="true"])', (els) => els.map((e) => ({
+    ac: e.getAttribute('autocomplete'), type: e.getAttribute('type'), inForm: !!e.closest('form'), spell: e.getAttribute('spellcheck'),
+  })));
+
+  await page.goto(base + '/sign-in', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(800);
+  let f = await fields();
+  const email = f.find((x) => x.ac === 'username');
+  const pw = f.find((x) => x.ac === 'current-password');
+  if (!email || email.type !== 'email' || !email.inForm || email.spell !== 'false') failures.push(`autofill: sign-in email field ${JSON.stringify(f)}`);
+  if (!pw || pw.type !== 'password' || !pw.inForm) failures.push(`autofill: sign-in password field ${JSON.stringify(f)}`);
+  if ((await page.$$('form')).length !== 1) failures.push('autofill: sign-in should be exactly one form');
+  await page.getByLabel('Email').fill('sam@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('wrongpass1');
+  await page.getByLabel('Password', { exact: true }).press('Enter');
+  await page.waitForTimeout(900);
+  if (signIns !== 1) failures.push(`autofill: Enter should sign in once (got ${signIns})`);
+  if (!/incorrect|invalid|wrong|didn.t match/i.test(await page.locator('body').innerText())) failures.push('autofill: no message after a failed sign-in');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.waitForTimeout(900);
+  if (signIns !== 2) failures.push(`autofill: the button should sign in once (got ${signIns - 1})`);
+  await page.getByLabel('Email').press('Enter');
+  await page.waitForTimeout(900);
+  if (signIns !== 3) failures.push(`autofill: Enter in the email field should submit once (got ${signIns - 2})`);
+
+  await page.goto(base + '/sign-up', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(800);
+  f = await fields();
+  if (!f.some((x) => x.ac === 'name') || !f.some((x) => x.ac === 'off')) failures.push(`autofill: sign-up step 1 hints ${JSON.stringify(f)}`);
+  await page.getByLabel('Your name').fill('Sam Carter');
+  await page.getByLabel('Username').fill('samcarter');
+  await page.getByLabel('Username').press('Enter');
+  await page.waitForTimeout(900);
+  f = await fields();
+  if (!f.some((x) => x.ac === 'username' && x.type === 'email' && x.inForm) || !f.some((x) => x.ac === 'new-password' && x.type === 'password' && x.inForm)) {
+    failures.push(`autofill: sign-up step 2 hints ${JSON.stringify(f)}`);
+  }
+
+  await page.goto(base + '/forgot-password', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(800);
+  f = await fields();
+  if (!f.some((x) => x.ac === 'username' && x.inForm)) failures.push(`autofill: forgot-password hints ${JSON.stringify(f)}`);
+  await page.getByLabel('Email').fill('sam@example.com');
+  await page.getByLabel('Email').press('Enter');
+  await page.waitForTimeout(900);
+  if (resets !== 1) failures.push(`autofill: reset link should be requested once (got ${resets})`);
+  if (errors.length) failures.push(`autofill: page errors ${errors.join(' | ')}`);
+  await page.close();
+}
+
 // What's new: shown once after an update, only after any other pop-up has finished
 {
   // its own data: a fresh (unread) removal notice, and no match reveal, whatever ran before

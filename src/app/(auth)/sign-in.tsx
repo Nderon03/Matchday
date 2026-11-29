@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import type { TextInputInstance } from 'react-native';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { Button, Input, Text } from '@/components/ui';
 import { AuthShell, GoogleButton, OrDivider } from '@/features/AuthShell';
@@ -7,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { signInSchema, fieldErrors } from '@/domain/validation';
 import { friendlyAuthError, signInWithProvider } from '@/features/auth';
 import { space } from '@/theme/tokens';
+import { AuthForm, loginFields } from '@/features/AuthForm';
 
 export default function SignIn() {
   // opened from the "Email confirmed → Open the app" button: email is pre-filled
@@ -15,8 +17,10 @@ export default function SignIn() {
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   const submit = async () => {
+    if (busy) return;
     const parsed = signInSchema.safeParse({ email, password });
     if (!parsed.success) return setErrors(fieldErrors(parsed.error));
     setErrors({});
@@ -49,13 +53,21 @@ export default function SignIn() {
           <OrDivider label="or with email" />
         </>
       )}
-      <Input label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="you@example.com" icon="mail-outline" error={errors.email} />
-      <Input label="Password" value={password} onChangeText={setPassword} secure placeholder="Your password" autoComplete="current-password" textContentType="password" icon="lock-closed-outline" error={errors.password} onSubmitEditing={submit} returnKeyType="go" />
-      <Link href="/forgot-password" style={{ alignSelf: 'flex-end', marginTop: -space.xs }}>
-        <Text tone="primary" variant="smallStrong">Forgot password?</Text>
-      </Link>
-      {!!errors._ && <Text tone="danger" variant="small" accessibilityRole="alert">{errors._}</Text>}
-      <Button title="Sign in" size="lg" iconRight="arrow-forward" loading={busy} onPress={submit} />
+      <AuthForm onSubmit={submit}>
+        {(form) => (
+          <>
+            <Input label="Email" value={email} onChangeText={setEmail} {...loginFields.username} placeholder="you@example.com" icon="mail-outline" error={errors.email}
+              returnKeyType="next" submitBehavior="submit" onSubmitEditing={form.onLastField && (() => passwordRef.current?.focus())} />
+            <Input ref={passwordRef} label="Password" value={password} onChangeText={setPassword} secure placeholder="Your password" {...loginFields.currentPassword}
+              icon="lock-closed-outline" error={errors.password} onSubmitEditing={form.onLastField} returnKeyType="go" />
+            <Link href="/forgot-password" style={{ alignSelf: 'flex-end', marginTop: -space.xs }}>
+              <Text tone="primary" variant="smallStrong">Forgot password?</Text>
+            </Link>
+            {!!errors._ && <Text tone="danger" variant="small" accessibilityRole="alert">{errors._}</Text>}
+            <Button title="Sign in" size="lg" iconRight="arrow-forward" loading={busy} onPress={form.submit} />
+          </>
+        )}
+      </AuthForm>
       {env.oauthProviders.includes('apple') && <Button title="Continue with Apple" variant="outline" icon="logo-apple" onPress={() => oauth('apple')} />}
     </AuthShell>
   );
