@@ -3,6 +3,7 @@ import { Animated, Easing, Platform, StyleSheet } from 'react-native';
 import { useAuth } from '@/providers/AuthProvider';
 import { useFirstScreenShown } from '@/lib/firstScreen';
 import { BootLoader, finishLaunchProgress } from './BootLoader';
+import { finishPageLoader, hasPageLoader } from './pageLoader';
 
 const native = Platform.OS !== 'web';
 /** phone: a moment for the bar to be seen moving, so a quick launch never just flickers */
@@ -23,6 +24,7 @@ export function LaunchCurtain() {
   const [gone, setGone] = useState(false);
   const [minDone, setMinDone] = useState(MIN_MS === 0);
   const [timedOut, setTimedOut] = useState(false);
+  const [pageLoaderShown] = useState(() => !native && hasPageLoader());
   useEffect(() => {
     const a = MIN_MS ? setTimeout(() => setMinDone(true), MIN_MS) : null;
     const b = setTimeout(() => setTimedOut(true), MAX_MS);
@@ -31,12 +33,15 @@ export function LaunchCurtain() {
   const ready = timedOut || (minDone && !initialising && screenShown);
   useEffect(() => {
     if (gone || !ready) return;
-    // the bar always finishes (shooting to the end), then the loader fades into the app
+    // website: the page's own loader (never swapped, so it can't flash) finishes and fades
+    if (pageLoaderShown) { finishPageLoader(() => setGone(true)); return; }
+    // phone: the bar always finishes (shooting to the end), then the loader fades into the app
     finishLaunchProgress(() => {
       Animated.timing(fade, { toValue: 0, duration: native ? 280 : 200, easing: Easing.in(Easing.cubic), useNativeDriver: native }).start(() => setGone(true));
     });
-  }, [gone, ready, fade]);
-  if (gone) return null;
+  }, [gone, ready, fade, pageLoaderShown]);
+  // the website draws nothing here: the page's loader is already on top
+  if (gone || pageLoaderShown) return null;
   return (
     <Animated.View pointerEvents={ready ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, { opacity: fade, zIndex: 1000 }]}>
       <BootLoader />

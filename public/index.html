@@ -23,13 +23,13 @@
       }
     </style>
     <!--
-      The loading screen shown while the site's code downloads: the MATCHDAY mark and a football
-      bouncing along a filling green bar. Pure HTML/CSS so it appears instantly; the app replaces it
-      with an identical one (src/features/BootLoader.tsx) the moment it starts.
+      The loading screen: the MATCHDAY mark and a football bouncing along a filling green bar. Pure
+      HTML/CSS so it appears instantly, and it stays the whole time the site loads; when the app is
+      ready it fills the bar to the end and fades this away (src/features/pageLoader.ts).
     -->
     <style id="md-boot-style">
       #md-boot {
-        position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+        position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
         background: radial-gradient(70% 45% at 50% 0%, rgba(34, 197, 94, 0.16), rgba(34, 197, 94, 0) 70%), #0A0C0F;
         font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       }
@@ -64,7 +64,9 @@
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
     <noscript><style>#md-boot { display: none; }</style> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
-    <div id="root"><div id="md-boot" role="progressbar" aria-label="Loading MATCHDAY">
+    <div id="root"></div>
+    <!-- outside #root, so the app never wipes it: one loader from first paint until the app is ready -->
+    <div id="md-boot" role="progressbar" aria-label="Loading MATCHDAY">
       <svg class="mark" viewBox="0 0 1024 1024" aria-hidden="true">
         <defs><clipPath id="md-c"><circle cx="512" cy="512" r="500" /></clipPath></defs>
         <g clip-path="url(#md-c)"><rect width="1024" height="1024" fill="#1A2029" /><rect width="512" height="1024" fill="#22C55E" /></g>
@@ -83,8 +85,8 @@
           </svg>
         </div></div>
       </div>
-    </div></div>
-    <!-- when the loader started: the app's loader continues the bar from exactly here -->
+    </div>
+    <!-- when the loader started (the phone's loader uses the same curve) -->
     <script>window.__mdBootStart = performance.now();</script>
   </body>
 </html>

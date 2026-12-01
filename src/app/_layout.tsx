@@ -16,6 +16,7 @@ import { useOtaUpdates } from '@/hooks/useOtaUpdates';
 import { Sentry, rememberScreen, reportError, sentryEnabled, trackScreen } from '@/lib/sentry';
 import { ConfirmProvider, ToastProvider } from '@/components/ui';
 import { BootLoader } from '@/features/BootLoader';
+import { hasPageLoader } from '@/features/pageLoader';
 
 // only the weights we use, trimmed to Latin + symbols (scripts/subset-fonts.py) to keep the app small
 const FONTS = {
@@ -63,8 +64,9 @@ function RootLayout() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => undefined);
   }, [ready]);
-  // phone: the system splash stays up until now; website: carry on the loader the page started with
-  if (!ready) return Platform.OS === 'web' ? <BootLoader /> : null;
+  // phone: the system splash stays up until now; website: the page's own loader stays on top
+  // (public/index.html), or this one if the page has none
+  if (!ready) return Platform.OS === 'web' && !hasPageLoader() ? <BootLoader /> : null;
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
