@@ -4,7 +4,8 @@ import Svg, { Circle, ClipPath, Defs, G, Path, RadialGradient, Rect, Stop } from
 
 const native = Platform.OS !== 'web';
 const GREEN = '#22C55E';
-const INK = '#0A0C0F';
+/** the logo's dark half, a touch lighter than the background so the round shape reads (as on the phone splash) */
+const HALF = '#1A2029';
 const BG = '#0A0C0F'; // the phone's system splash background, so the hand-over is seamless
 const BAR = 200;
 const BALL = 22;
@@ -17,9 +18,9 @@ export function RoundMark({ size = 72 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 1024 1024">
       <Defs><ClipPath id="md-round"><Circle cx={512} cy={512} r={500} /></ClipPath></Defs>
-      <G clipPath="url(#md-round)"><Rect width={1024} height={1024} fill={INK} /><Rect width={512} height={1024} fill={GREEN} /></G>
+      <G clipPath="url(#md-round)"><Rect width={1024} height={1024} fill={HALF} /><Rect width={512} height={1024} fill={GREEN} /></G>
       <Path d="M512 270 A242 242 0 0 1 512 754" fill="none" stroke={GREEN} strokeWidth={64} />
-      <Path d="M512 270 A242 242 0 0 0 512 754" fill="none" stroke={INK} strokeWidth={64} />
+      <Path d="M512 270 A242 242 0 0 0 512 754" fill="none" stroke={HALF} strokeWidth={64} />
       <Circle cx={512} cy={512} r={62} fill="#F5F7FA" />
     </Svg>
   );
@@ -29,7 +30,7 @@ export function RoundMark({ size = 72 }: { size?: number }) {
 function Ball() {
   return (
     <Svg width={BALL} height={BALL} viewBox="0 0 24 24">
-      <Circle cx={12} cy={12} r={10.8} fill={INK} stroke={GREEN} strokeWidth={1.4} />
+      <Circle cx={12} cy={12} r={10.8} fill="#151A21" stroke={GREEN} strokeWidth={1.4} />
       <Path d="M12 8.4 L15.4 10.9 L14.1 14.9 L9.9 14.9 L8.6 10.9 Z" fill={GREEN} />
       <Path d="M12 8.4 L12 1.6 M15.4 10.9 L21.9 8.8 M14.1 14.9 L18.1 20.5 M9.9 14.9 L5.9 20.5 M8.6 10.9 L2.1 8.8" stroke={GREEN} strokeWidth={1.2} fill="none" />
     </Svg>
