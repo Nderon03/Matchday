@@ -251,6 +251,9 @@ for (const [vpName, vp] of Object.entries({ phone: { width: 375, height: 812 }, 
   ]) {
     await page.goto(base + path, { waitUntil: 'networkidle' });
     await page.waitForTimeout(600);
+    // the launch loader finishes its bar and fades once the screen is ready: wait for that (as a person would)
+    await page.waitForFunction((m) => !document.querySelector('[aria-label="Loading MATCHDAY"]') && document.body.innerText.toLowerCase().includes(m),
+      expected.toLowerCase(), { timeout: 5000, polling: 100 }).catch(() => undefined);
     if (name === 'home') {
       const t = await page.locator('body').innerText();
       if (!t.includes('1 MOTM award from Gold in Man of the Match')) failures.push(`${vpName}: nearly-there nudge missing`);
