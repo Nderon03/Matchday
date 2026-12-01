@@ -30,15 +30,17 @@ const progress: { value: Animated.Value | null; run: Animated.CompositeAnimation
   value: null, run: null, finishing: false, finished: false, waiters: [],
 };
 
-/** Where the website's page loader had got to (0–1) and how long it had been running, if it's on screen. */
+/**
+ * Where the website's page loader has got to (0–1) and how long it has been running. The page notes
+ * when its loader started (public/index.html); its bar follows a fixed curve, so the app's loader
+ * can carry on from exactly the same point even though the page's own loader is already gone.
+ */
 function pageLoader(): { at: number; ms: number } | null {
-  if (native || typeof document === 'undefined') return null;
-  const el = document.querySelector('#md-boot .fill i') as (HTMLElement & { getAnimations?: () => { currentTime: number | null }[] }) | null;
-  if (!el) return null;
-  const matrix = getComputedStyle(el).transform; // matrix(1, 0, 0, 1, x, 0): x runs from -200 (empty) to -30 (85%)
-  const x = matrix && matrix !== 'none' ? Number(matrix.split(',')[4]) : -BAR;
-  const ms = Number(el.getAnimations?.()[0]?.currentTime ?? 0);
-  return { at: Math.min(TRICKLE_TO, Math.max(0, 1 + (Number.isFinite(x) ? x : -BAR) / BAR)), ms: Number.isFinite(ms) ? ms : 0 };
+  if (native || typeof window === 'undefined') return null;
+  const start = (window as unknown as { __mdBootStart?: number }).__mdBootStart;
+  if (typeof start !== 'number' || typeof performance === 'undefined') return null;
+  const ms = Math.max(0, performance.now() - start);
+  return { at: TRICKLE_TO * trickleEase(Math.min(1, ms / TRICKLE_MS)), ms };
 }
 
 function launchProgress(still: boolean) {
