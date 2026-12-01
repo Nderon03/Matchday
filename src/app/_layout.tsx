@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Text as RNText, View } from 'react-native';
+import { Platform, Pressable, Text as RNText, View } from 'react-native';
 import { Stack, router, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -15,6 +15,7 @@ import { onNotificationTap, routeForNotification } from '@/lib/notifications';
 import { useOtaUpdates } from '@/hooks/useOtaUpdates';
 import { Sentry, rememberScreen, reportError, sentryEnabled, trackScreen } from '@/lib/sentry';
 import { ConfirmProvider, ToastProvider } from '@/components/ui';
+import { BootLoader } from '@/features/BootLoader';
 
 // only the weights we use, trimmed to Latin + symbols (scripts/subset-fonts.py) to keep the app small
 const FONTS = {
@@ -62,7 +63,8 @@ function RootLayout() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => undefined);
   }, [ready]);
-  if (!ready) return null;
+  // phone: the system splash stays up until now; website: carry on the loader the page started with
+  if (!ready) return Platform.OS === 'web' ? <BootLoader /> : null;
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>

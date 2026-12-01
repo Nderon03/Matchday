@@ -9,6 +9,7 @@ import { MatchdayHero } from '@/features/MatchdayHero';
 import { CONTACT_EMAIL, TRADING_NAME } from '@/legal/content';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space } from '@/theme/tokens';
+import { useReportScreenShown } from '@/lib/firstScreen';
 
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.matchdayonline.app';
 // testers (on the closed test list) join and install from here
@@ -33,6 +34,7 @@ const DEMO_CARD: PlayerCardData = {
 /** matchdayapp.org for people who aren't signed in: what MATCHDAY is, and how to get it. */
 export function Landing() {
   const { colors } = useTheme();
+  useReportScreenShown();
   const { width } = useWindowDimensions();
   const wide = width >= 900;
   const heroH = wide ? 520 : 540;

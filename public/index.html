@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>%WEB_TITLE%</title>
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+        margin: 0;
+        background: #0A0C0F;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <!--
+      The loading screen shown while the site's code downloads: the MATCHDAY mark and a football
+      bouncing along a filling green bar. Pure HTML/CSS so it appears instantly; the app replaces it
+      with an identical one (src/features/BootLoader.tsx) the moment it starts.
+    -->
+    <style id="md-boot-style">
+      #md-boot {
+        position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+        background: radial-gradient(70% 45% at 50% 0%, rgba(34, 197, 94, 0.16), rgba(34, 197, 94, 0) 70%), #0A0C0F;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+      #md-boot .mark { width: 72px; height: 72px; }
+      #md-boot .word { color: #f4f6f8; font-weight: 800; font-size: 20px; letter-spacing: 6px; margin: -6px 0 30px 6px; }
+      #md-boot .track { position: relative; width: 200px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); }
+      #md-boot .fill { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; }
+      #md-boot .fill i { display: block; width: 100%; height: 100%; background: #22c55e; transform: translateX(-100%); animation: md-fill 1.8s linear infinite; }
+      #md-boot .roll { position: absolute; left: 0; bottom: 6px; width: 22px; height: 22px; animation: md-roll 1.8s linear infinite; }
+      #md-boot .hop { width: 22px; height: 22px; animation: md-hop 0.6s infinite; }
+      #md-boot .hop svg { width: 22px; height: 22px; animation: md-spin 0.9s linear infinite; }
+      @keyframes md-fill { 0% { transform: translateX(-100%); opacity: 1; } 88% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(0); opacity: 0; } }
+      @keyframes md-roll { 0% { transform: translateX(0); opacity: 1; } 88% { transform: translateX(178px); opacity: 1; } 100% { transform: translateX(178px); opacity: 0; } }
+      @keyframes md-hop {
+        0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+        50% { transform: translateY(-16px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+        100% { transform: translateY(0); }
+      }
+      @keyframes md-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        #md-boot .fill i, #md-boot .roll, #md-boot .hop, #md-boot .hop svg { animation: none; }
+        #md-boot .fill i { transform: translateX(-40%); }
+        #md-boot .roll { transform: translateX(107px); }
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Use static rendering with Expo Router to support running without JavaScript. -->
+    <noscript><style>#md-boot { display: none; }</style> You need to enable JavaScript to run this app. </noscript>
+    <!-- The root element for your Expo app. -->
+    <div id="root"><div id="md-boot" role="progressbar" aria-label="Loading MATCHDAY">
+      <svg class="mark" viewBox="0 0 1024 1024" aria-hidden="true">
+        <defs><clipPath id="md-c"><circle cx="512" cy="512" r="500" /></clipPath></defs>
+        <g clip-path="url(#md-c)"><rect width="1024" height="1024" fill="#0A0C0F" /><rect width="512" height="1024" fill="#22C55E" /></g>
+        <path d="M512 270 A242 242 0 0 1 512 754" fill="none" stroke="#22C55E" stroke-width="64" />
+        <path d="M512 270 A242 242 0 0 0 512 754" fill="none" stroke="#0A0C0F" stroke-width="64" />
+        <circle cx="512" cy="512" r="62" fill="#F5F7FA" />
+      </svg>
+      <div class="word">MATCHDAY</div>
+      <div class="track">
+        <div class="fill"><i></i></div>
+        <div class="roll"><div class="hop">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10.8" fill="#0A0C0F" stroke="#22C55E" stroke-width="1.4" />
+            <path d="M12 8.4 L15.4 10.9 L14.1 14.9 L9.9 14.9 L8.6 10.9 Z" fill="#22C55E" />
+            <path d="M12 8.4 L12 1.6 M15.4 10.9 L21.9 8.8 M14.1 14.9 L18.1 20.5 M9.9 14.9 L5.9 20.5 M8.6 10.9 L2.1 8.8" stroke="#22C55E" stroke-width="1.2" fill="none" />
+          </svg>
+        </div></div>
+      </div>
+    </div></div>
+  </body>
+</html>

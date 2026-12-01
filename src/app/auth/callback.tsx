@@ -7,6 +7,7 @@ import { isRecovering, startRecovery } from '@/lib/recovery';
 import { useTheme } from '@/theme/ThemeProvider';
 import { space } from '@/theme/tokens';
 import { OpenAppPrompt, isMobileWeb } from '@/features/OpenAppPrompt';
+import { useReportScreenShown } from '@/lib/firstScreen';
 
 type OtpType = 'recovery' | 'email' | 'signup' | 'invite' | 'magiclink' | 'email_change';
 const OTP_TYPES: OtpType[] = ['recovery', 'email', 'signup', 'invite', 'magiclink', 'email_change'];
@@ -19,6 +20,7 @@ const OTP_TYPES: OtpType[] = ['recovery', 'email', 'signup', 'invite', 'magiclin
 export default function AuthCallback() {
   const params = useLocalSearchParams<{ code?: string; token_hash?: string; error_description?: string; type?: string }>();
   const { colors } = useTheme();
+  useReportScreenShown();
   const [error, setError] = useState<string | null>(params.error_description ?? null);
   // on a phone's browser, hand email links to the app (it uses the one-time code and signs in
   // there) unless the person chooses to carry on in the browser

@@ -9,6 +9,7 @@ import { useLayout } from '@/hooks/useLayout';
 import { Text } from './Text';
 import { IconButton } from './Button';
 import { ScreenScrollContext, type ScreenScroll } from './ScreenScroll';
+import { useReportScreenShown } from '@/lib/firstScreen';
 
 /** Standard scrollable screen with responsive max-width and pull-to-refresh. */
 export function Screen({
@@ -25,6 +26,7 @@ export function Screen({
 }) {
   const { colors } = useTheme();
   const { isDesktop } = useLayout();
+  useReportScreenShown();
   const inner: ViewStyle = { width: '100%', maxWidth, alignSelf: 'center', paddingHorizontal: padded ? (isDesktop ? space.xxxl : space.lg) : 0 };
   // remember where we are so a tour can scroll to what it's pointing at
   const scrollRef = useRef<ScrollViewInstance>(null);

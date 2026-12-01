@@ -1,10 +1,9 @@
 import React, { useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Redirect, Stack, router, usePathname } from 'expo-router';
-import { AppState, View } from 'react-native';
+import { AppState } from 'react-native';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/theme/ThemeProvider';
-import { Loading } from '@/components/ui';
 import { isConfigured } from '@/lib/env';
 import { SetupRequired } from '@/features/SetupRequired';
 import { usePushRegistration } from '@/hooks/usePushRegistration';
@@ -17,6 +16,7 @@ import { isRecovering } from '@/lib/recovery';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { flushCheckins } from '@/lib/offline';
 import { OfflineBanner } from '@/features/OfflineBanner';
+import { BootLoader } from '@/features/BootLoader';
 import { WhatsNew } from '@/features/WhatsNew';
 
 export default function AppLayout() {
@@ -45,7 +45,7 @@ export default function AppLayout() {
 
   if (!isConfigured) return <SetupRequired />;
   if (initialising || profileLoading) {
-    return <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}><Loading /></View>;
+    return <BootLoader />;
   }
   if (!session) return <Redirect href="/welcome" />;
   // arrived from a password-reset link: choose the new password first

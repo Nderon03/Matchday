@@ -110,7 +110,8 @@ export const pageText = (pathname: string) => PAGES[clean(pathname)] ?? HOME;
 
 // what search engines and no-JavaScript visitors read (the app replaces it as soon as it loads)
 export function staticBody(page: { title: string; description: string }) {
-  return `<noscript><main style="font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#F4F6F8">
+  // without JavaScript the page's loading screen would never go away: hide it and show this instead
+  return `<noscript><style>#md-boot{display:none}</style><main style="font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;color:#F4F6F8">
 <h1>${esc(page.title)}</h1>
 <p>${esc(page.description)}</p>
 <p>MATCHDAY is a free app for organising your regular football game, whether that's 5-a-side, 7-a-side or 11-a-side: invites and a waiting list, fair teams balanced from ratings, goals, assists and Man of the Match votes, a player card that levels up from Bronze to Hall of Fame, and payments that settle up without chasing.</p>

@@ -7,6 +7,7 @@ import Svg, { Defs, Ellipse, Line, LinearGradient, Path, RadialGradient, Rect, S
 import { Screen, Text } from '@/components/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radius, space } from '@/theme/tokens';
+import { useReportScreenShown } from '@/lib/firstScreen';
 
 const native = Platform.OS !== 'web';
 const PITCH = '#22C55E';
@@ -117,6 +118,7 @@ export function AuthShell({ kicker, title, subtitle, children, footer, back = tr
   kicker?: string; title: string; subtitle?: string; children: React.ReactNode; footer?: React.ReactNode; back?: boolean;
 }) {
   const { colors } = useTheme();
+  useReportScreenShown();
   const insets = useSafeAreaInsets();
   const heroH = 230 + (Platform.OS === 'web' ? 0 : insets.top);
   return (

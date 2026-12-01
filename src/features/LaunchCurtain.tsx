@@ -1,45 +1,42 @@
 import React, { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Ionicons from '@/components/ui/Ionicons';
-import { Text } from '@/components/ui';
-import { StadiumHero } from '@/features/AuthShell';
-import { useTheme } from '@/theme/ThemeProvider';
+import { Animated, Easing, Platform, StyleSheet } from 'react-native';
+import { useAuth } from '@/providers/AuthProvider';
+import { useFirstScreenShown } from '@/lib/firstScreen';
+import { BootLoader } from './BootLoader';
 
 const native = Platform.OS !== 'web';
+/** phone: at least one pass of the ball along the bar, so it never just flickers */
+const MIN_MS = native ? 1200 : 0;
+/** whatever happens, never hold the app up longer than this */
+const MAX_MS = 6000;
 
 /**
- * Opening the app: a moment under the floodlights with the MATCHDAY mark, then it lifts away.
- * Short (about a second), and skipped entirely with reduce motion.
+ * Opening the app or website: the loading screen (the MATCHDAY mark and a football bouncing along a
+ * filling bar) stays until the app has checked your login and the first screen has drawn, then
+ * fades away. On the website it carries on seamlessly from the identical loader the page shows
+ * while its code downloads (public/index.html).
  */
 export function LaunchCurtain() {
-  const { reduceMotion } = useTheme();
-  const { width, height } = useWindowDimensions();
+  const { initialising } = useAuth();
+  const screenShown = useFirstScreenShown();
   const [fade] = useState(() => new Animated.Value(1));
-  const [mark] = useState(() => new Animated.Value(0));
-  // app only: the website (invite links) opens straight away
-  const [gone, setGone] = useState(reduceMotion || Platform.OS === 'web');
+  const [gone, setGone] = useState(false);
+  const [minDone, setMinDone] = useState(MIN_MS === 0);
+  const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
-    if (gone) return;
-    Animated.sequence([
-      Animated.spring(mark, { toValue: 1, friction: 6, tension: 80, useNativeDriver: native }),
-      Animated.delay(450),
-      Animated.timing(fade, { toValue: 0, duration: 380, easing: Easing.in(Easing.cubic), useNativeDriver: native }),
-    ]).start(() => setGone(true));
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- plays once on launch
+    const a = MIN_MS ? setTimeout(() => setMinDone(true), MIN_MS) : null;
+    const b = setTimeout(() => setTimedOut(true), MAX_MS);
+    return () => { if (a) clearTimeout(a); clearTimeout(b); };
   }, []);
+  const ready = timedOut || (minDone && !initialising && screenShown);
+  useEffect(() => {
+    if (gone || !ready) return;
+    Animated.timing(fade, { toValue: 0, duration: native ? 320 : 220, easing: Easing.in(Easing.cubic), useNativeDriver: native }).start(() => setGone(true));
+  }, [gone, ready, fade]);
   if (gone) return null;
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#030806', opacity: fade, zIndex: 1000 }]}>
-      <StadiumHero height={height} width={width} fadeTo="#030806" />
-      <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-        <Animated.View style={{ alignItems: 'center', gap: 12, marginTop: -height * 0.25, opacity: mark,
-          transform: [{ scale: mark.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }}>
-          <View style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: '#22C55E', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="football" size={36} color="#04130A" />
-          </View>
-          <Text style={{ color: '#F4F6F8', fontWeight: '800', letterSpacing: 6, fontSize: 22 }}>MATCHDAY</Text>
-        </Animated.View>
-      </View>
+    <Animated.View pointerEvents={ready ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, { opacity: fade, zIndex: 1000 }]}>
+      <BootLoader />
     </Animated.View>
   );
 }
