@@ -3,6 +3,10 @@ import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Text, View, 
 import Svg, { Circle, ClipPath, Defs, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 const native = Platform.OS !== 'web';
+// reduce motion, read as early as possible (the loader shows before the theme knows)
+let reduceMotion = false;
+AccessibilityInfo.isReduceMotionEnabled().then((v) => { reduceMotion = v; }).catch(() => undefined);
+if (!native && typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) reduceMotion = true;
 const GREEN = '#22C55E';
 /** the logo's dark half, a touch lighter than the background so the round shape reads (as on the phone splash) */
 const HALF = '#1A2029';
@@ -10,8 +14,58 @@ const BG = '#0A0C0F'; // the phone's system splash background, so the hand-over 
 const BAR = 200;
 const BALL = 22;
 const TRAVEL = BAR - BALL;
-const CYCLE = 1800; // one pass along the bar (as public/index.html)
 const HOP = 600; // one bounce
+/** while loading, the bar fills fast then slows towards this (it never claims to be done) */
+const TRICKLE_TO = 0.85;
+const TRICKLE_MS = 6000;
+const trickleEase = Easing.bezier(0.1, 0.6, 0.3, 1); // as public/index.html
+/** once the app is ready: the bar shoots to the end */
+const FINISH_MS = 300;
+
+/**
+ * One progress bar for the whole launch, shared by every loader that shows on the way in (the
+ * website's page loader, then the app's), so it only ever moves forward.
+ */
+const progress: { value: Animated.Value | null; run: Animated.CompositeAnimation | null; finishing: boolean; finished: boolean; waiters: (() => void)[] } = {
+  value: null, run: null, finishing: false, finished: false, waiters: [],
+};
+
+/** Where the website's page loader had got to (0–1) and how long it had been running, if it's on screen. */
+function pageLoader(): { at: number; ms: number } | null {
+  if (native || typeof document === 'undefined') return null;
+  const el = document.querySelector('#md-boot .fill i') as (HTMLElement & { getAnimations?: () => { currentTime: number | null }[] }) | null;
+  if (!el) return null;
+  const matrix = getComputedStyle(el).transform; // matrix(1, 0, 0, 1, x, 0): x runs from -200 (empty) to -30 (85%)
+  const x = matrix && matrix !== 'none' ? Number(matrix.split(',')[4]) : -BAR;
+  const ms = Number(el.getAnimations?.()[0]?.currentTime ?? 0);
+  return { at: Math.min(TRICKLE_TO, Math.max(0, 1 + (Number.isFinite(x) ? x : -BAR) / BAR)), ms: Number.isFinite(ms) ? ms : 0 };
+}
+
+function launchProgress(still: boolean) {
+  if (progress.value) return progress.value;
+  const from = pageLoader();
+  progress.value = new Animated.Value(still ? 0.4 : from?.at ?? 0);
+  if (!still) {
+    progress.run = Animated.timing(progress.value, {
+      toValue: TRICKLE_TO, duration: Math.max(400, TRICKLE_MS - (from?.ms ?? 0)), easing: trickleEase, useNativeDriver: native,
+    });
+    progress.run.start();
+  }
+  return progress.value;
+}
+
+/** The app is ready: fill the bar to the end, then call `done` (straight away if it's already full). */
+export function finishLaunchProgress(done: () => void) {
+  if (progress.finished || !progress.value) { done(); return; }
+  progress.waiters.push(done);
+  if (progress.finishing) return;
+  progress.finishing = true;
+  progress.run?.stop();
+  Animated.timing(progress.value, { toValue: 1, duration: FINISH_MS, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start(() => {
+    progress.finished = true;
+    progress.waiters.splice(0).forEach((w) => w());
+  });
+}
 
 /** The round MATCHDAY mark (the same as the app's splash and the website's icons). */
 export function RoundMark({ size = 72 }: { size?: number }) {
@@ -40,42 +94,30 @@ function Ball() {
 /**
  * The loading screen: the MATCHDAY mark and a football bouncing along a filling green bar, under a
  * soft floodlight. It looks exactly like the website's instant loader (public/index.html), so the
- * hand-over from one to the other can't be seen. Without fonts or theme (it shows before either is
- * ready). With reduce motion on it holds still.
+ * hand-over from one to the other can't be seen. The bar shows real progress: it fills while the app
+ * loads and is finished (`finishLaunchProgress`) when the app is ready. Without fonts or theme (it
+ * shows before either is ready). With reduce motion on it holds still.
  */
 export function BootLoader({ style }: { style?: ViewStyle }) {
-  const [pass] = useState(() => new Animated.Value(0));
+  const [still] = useState(() => reduceMotion);
+  const [p] = useState(() => launchProgress(still));
   const [hop] = useState(() => new Animated.Value(0));
-  const [spin] = useState(() => new Animated.Value(0));
-  const [still, setStill] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => alive && setStill(v)).catch(() => undefined);
-    return () => { alive = false; };
-  }, []);
 
   useEffect(() => {
     if (still) return;
-    const loops = [
-      Animated.loop(Animated.timing(pass, { toValue: 1, duration: CYCLE, easing: Easing.linear, useNativeDriver: native })),
-      Animated.loop(Animated.sequence([
-        Animated.timing(hop, { toValue: 1, duration: HOP / 2, easing: Easing.out(Easing.quad), useNativeDriver: native }),
-        Animated.timing(hop, { toValue: 0, duration: HOP / 2, easing: Easing.in(Easing.quad), useNativeDriver: native }),
-      ])),
-      Animated.loop(Animated.timing(spin, { toValue: 1, duration: 900, easing: Easing.linear, useNativeDriver: native })),
-    ];
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [still, pass, hop, spin]);
+    const bounce = Animated.loop(Animated.sequence([
+      Animated.timing(hop, { toValue: 1, duration: HOP / 2, easing: Easing.out(Easing.quad), useNativeDriver: native }),
+      Animated.timing(hop, { toValue: 0, duration: HOP / 2, easing: Easing.in(Easing.quad), useNativeDriver: native }),
+    ]));
+    bounce.start();
+    return () => bounce.stop();
+  }, [still, hop]);
 
-  // the ball rolls to the end in the first 88% of a pass, then ball and fill fade and it starts again
-  const along = still ? 0.6 : pass.interpolate({ inputRange: [0, 0.88, 1], outputRange: [0, 1, 1] });
-  const fade = still ? 1 : pass.interpolate({ inputRange: [0, 0.88, 1], outputRange: [1, 1, 0] });
-  const ballX = typeof along === 'number' ? along * TRAVEL : along.interpolate({ inputRange: [0, 1], outputRange: [0, TRAVEL] });
-  const fillX = typeof along === 'number' ? (along - 1) * BAR : along.interpolate({ inputRange: [0, 1], outputRange: [-BAR, 0] });
+  // the green fill and the ball both follow the progress; the ball rolls as it goes (three turns for the bar)
+  const fillX = p.interpolate({ inputRange: [0, 1], outputRange: [-BAR, 0] });
+  const ballX = p.interpolate({ inputRange: [0, 1], outputRange: [0, TRAVEL] });
+  const turn = p.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '1080deg'] });
   const ballY = still ? 0 : hop.interpolate({ inputRange: [0, 1], outputRange: [0, -16] });
-  const turn = still ? '0deg' : spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
 
   return (
     <View style={[StyleSheet.absoluteFill, styles.wrap, style]} accessible accessibilityRole="progressbar" accessibilityLabel="Loading MATCHDAY">
@@ -92,9 +134,9 @@ export function BootLoader({ style }: { style?: ViewStyle }) {
       <Text style={styles.word}>MATCHDAY</Text>
       <View style={styles.track}>
         <View style={styles.fillClip}>
-          <Animated.View style={[styles.fill, { opacity: fade, transform: [{ translateX: fillX }] }]} />
+          <Animated.View style={[styles.fill, { transform: [{ translateX: fillX }] }]} />
         </View>
-        <Animated.View style={[styles.roll, { opacity: fade, transform: [{ translateX: ballX }, { translateY: ballY }, { rotate: turn }] }]}>
+        <Animated.View style={[styles.roll, { transform: [{ translateX: ballX }, { translateY: ballY }, { rotate: turn }] }]}>
           <Ball />
         </Animated.View>
       </View>

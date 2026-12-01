@@ -37,18 +37,21 @@
       #md-boot .word { color: #f4f6f8; font-weight: 800; font-size: 20px; letter-spacing: 6px; margin: -6px 0 30px 6px; }
       #md-boot .track { position: relative; width: 200px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); }
       #md-boot .fill { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; }
-      #md-boot .fill i { display: block; width: 100%; height: 100%; background: #22c55e; transform: translateX(-100%); animation: md-fill 1.8s linear infinite; }
-      #md-boot .roll { position: absolute; left: 0; bottom: 6px; width: 22px; height: 22px; animation: md-roll 1.8s linear infinite; }
+      /* the bar fills fast, then slows towards 85% (it never claims to be done); the app finishes it */
+      #md-boot .fill i { display: block; width: 100%; height: 100%; background: #22c55e; transform: translateX(-100%); animation: md-fill 6s cubic-bezier(0.1, 0.6, 0.3, 1) forwards; }
+      #md-boot .roll { position: absolute; left: 0; bottom: 6px; width: 22px; height: 22px; animation: md-roll 6s cubic-bezier(0.1, 0.6, 0.3, 1) forwards; }
       #md-boot .hop { width: 22px; height: 22px; animation: md-hop 0.6s infinite; }
-      #md-boot .hop svg { width: 22px; height: 22px; animation: md-spin 0.9s linear infinite; }
-      @keyframes md-fill { 0% { transform: translateX(-100%); opacity: 1; } 88% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(0); opacity: 0; } }
-      @keyframes md-roll { 0% { transform: translateX(0); opacity: 1; } 88% { transform: translateX(178px); opacity: 1; } 100% { transform: translateX(178px); opacity: 0; } }
+      #md-boot .hop svg { width: 22px; height: 22px; animation: md-spin 6s cubic-bezier(0.1, 0.6, 0.3, 1) forwards; }
+      @keyframes md-fill { from { transform: translateX(-100%); } to { transform: translateX(-15%); } }
+      /* the ball rides the front of the fill: 85% of the 178px it can travel */
+      @keyframes md-roll { from { transform: translateX(0); } to { transform: translateX(151.3px); } }
       @keyframes md-hop {
         0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
         50% { transform: translateY(-16px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
         100% { transform: translateY(0); }
       }
-      @keyframes md-spin { to { transform: rotate(360deg); } }
+      /* rolling: three turns for the whole bar */
+      @keyframes md-spin { from { transform: rotate(0deg); } to { transform: rotate(918deg); } }
       @media (prefers-reduced-motion: reduce) {
         #md-boot .fill i, #md-boot .roll, #md-boot .hop, #md-boot .hop svg { animation: none; }
         #md-boot .fill i { transform: translateX(-40%); }
